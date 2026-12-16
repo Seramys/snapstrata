@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Mulish'; src: url('file:///E:/Chronos/public/fonts/mulish.woff2') format('woff2'); font-weight: 200 1000; }
+  @font-face { font-family: 'Radio Canada Big'; src: url('file:///E:/Chronos/public/fonts/radio-canada-big.woff2') format('woff2'); font-weight: 400 700; }
+  @font-face { font-family: 'Spline Sans Mono'; src: url('file:///E:/Chronos/public/fonts/spline-sans-mono.woff2') format('woff2'); font-weight: 300 700; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 3200px; height: 1120px; }
+  body {
+    font-family: 'Radio Canada Big', 'Mulish', system-ui, sans-serif;
+    background: #F5F7FB; color: #1A1B23; overflow: hidden; position: relative;
+  }
+
+  .wash { position: absolute; inset: 0; overflow: hidden; }
+  .wash::before {
+    content: ''; position: absolute; width: 1500px; height: 1500px; border-radius: 50%;
+    left: -460px; top: -620px;
+    background: radial-gradient(circle, rgba(0,55,176,.15), rgba(0,55,176,0) 62%);
+  }
+  .wash::after {
+    content: ''; position: absolute; width: 1700px; height: 1700px; border-radius: 50%;
+    right: -560px; bottom: -940px;
+    background: radial-gradient(circle, rgba(29,78,216,.17), rgba(29,78,216,0) 60%);
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(26,27,35,.045) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(26,27,35,.045) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 78% 74% at 46% 42%, #000 32%, transparent 100%);
+  }
+
+  .stage { position: relative; height: 100%; padding: 84px 0 0 120px; display: flex; }
+
+  /* ---------- left column ---------- */
+  .left { width: 1380px; flex: none; }
+
+  .brand { display: flex; align-items: center; gap: 24px; }
+  .mark {
+    width: 104px; height: 104px;
+    filter: drop-shadow(0 14px 26px rgba(15,23,42,.18));
+  }
+  .word { font-family: 'Mulish'; font-weight: 800; font-size: 70px; letter-spacing: -.035em; color: #101223; line-height: 1; }
+  .word span { color: #0037B0; }
+  .rule { width: 2px; height: 56px; background: #DCE0EC; margin: 0 6px; }
+  .tag { font-size: 23px; line-height: 1.5; color: #434655; }
+  .tag b { display: block; font-weight: 600; color: #1A1B23; font-size: 24px; }
+  .tag small { display: block; margin-top: 6px; font-family: 'Spline Sans Mono'; font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: #8A8D9C; }
+
+  .eyebrow {
+    display: flex; align-items: center; gap: 16px; margin-top: 58px;
+    font-family: 'Spline Sans Mono'; font-size: 20px; letter-spacing: .2em;
+    text-transform: uppercase; color: #4D5B94;
+  }
+  .eyebrow::before { content: ''; width: 56px; height: 2px; background: #0037B0; }
+
+  h1 {
+    margin-top: 26px;
+    font-family: 'Mulish'; font-weight: 800; font-size: 104px; line-height: 1.1;
+    letter-spacing: -.045em; color: #0D0F1A;
+  }
+  h1 em { font-style: normal; color: #0037B0; }
+
+  .sub { margin-top: 34px; font-size: 29px; line-height: 1.6; color: #434655; width: 1300px; }
+  .sub b { font-weight: 600; color: #1A1B23; }
+  .sub code { font-family: 'Spline Sans Mono'; font-size: 26px; color: #0037B0; }
+
+  .chips { display: flex; gap: 12px; margin-top: 34px; flex-wrap: wrap; width: 1310px; }
+  .chip {
+    font-family: 'Spline Sans Mono'; font-size: 20px;
+    padding: 11px 20px; border-radius: 999px;
+    background: #FFFFFF; border: 1px solid #DCE0EC; color: #1D2C63;
+    box-shadow: 0 4px 14px -8px rgba(15,23,42,.22);
+  }
+  .chip.hot { background: #0037B0; border-color: #0037B0; color: #fff; box-shadow: 0 10px 24px -10px rgba(0,55,176,.6); }
+
+  .term {
+    margin-top: 40px; width: 1270px;
+    background: #0F172A; border-radius: 18px; padding: 24px 32px;
+    box-shadow: 0 30px 60px -30px rgba(15,23,42,.55);
+    font-family: 'Spline Sans Mono'; font-size: 21px; line-height: 1.72;
+  }
+  .term .p { color: #6EE7B7; }
+  .term .c { color: #E2E8F0; }
+  .term .o { color: #7C8BA8; }
+  .term .g { color: #34D399; }
+
+  /* ---------- right column ---------- */
+  .right { position: relative; flex: 1; }
+  .frame {
+    position: absolute; top: 30px; left: -10px; width: 1500px;
+    border-radius: 22px; overflow: hidden; background: #fff;
+    border: 1px solid #E0E4F0;
+    box-shadow: 0 60px 120px -50px rgba(15,23,42,.40), 0 20px 40px -26px rgba(15,23,42,.22);
+    transform: perspective(3000px) rotateY(-6deg);
+    transform-origin: left center;
+  }
+  .frame img { display: block; width: 100%; }
+
+  .badge {
+    position: absolute; left: 30px; bottom: 74px;
+    display: flex; align-items: center; gap: 14px;
+    background: #fff; border: 1px solid #E0E4F0; border-radius: 14px;
+    padding: 16px 22px;
+    box-shadow: 0 26px 54px -26px rgba(15,23,42,.42);
+    font-family: 'Spline Sans Mono'; font-size: 20px; color: #1A1B23;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #0F766E; flex: none; }
+  .badge small { display: block; font-size: 14px; letter-spacing: .14em; color: #747686; text-transform: uppercase; margin-bottom: 3px; }
+
+  .foot {
+    position: absolute; left: 120px; bottom: 46px;
+    display: flex; align-items: center; gap: 18px;
+    font-family: 'Spline Sans Mono'; font-size: 18px; letter-spacing: .16em;
+    text-transform: uppercase; color: #8A8D9C;
+  }
+  .pill { padding: 6px 14px; border-radius: 7px; background: #EFEFFF; color: #1D2C63; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+  <div class="wash"></div>
+  <div class="grid"></div>
+
+  <div class="stage">
+    <div class="left">
+      <div class="brand">
+        <img class="mark" src="logo.png" alt="" />
+        <div class="word">snap<span>strata</span></div>
+        <div class="rule"></div>
+        <div class="tag"><b>Windows 时间机器</b><small>Time Machine for Windows</small></div>
+      </div>
+
+      <div class="eyebrow">VSS · blake3 · sector imaging</div>
+
+      <h1>被占用的文件<br><em>照备份不误</em></h1>
+
+      <div class="sub">
+        系统正在写的文件，普通方式读不到。先建 VSS 卷影，再从冻结视图里读——
+        <b>连 <code>C:\Windows\System32\config\SYSTEM</code> 都能取出来</b>。
+      </div>
+
+      <div class="chips">
+        <span class="chip hot">VSS 卷影</span>
+        <span class="chip">blake3 内容寻址</span>
+        <span class="chip">扇区级整卷镜像</span>
+        <span class="chip">可启动 VHDX</span>
+        <span class="chip">S3 / SFTP</span>
+        <span class="chip">XChaCha20 加密</span>
+      </div>
+
+      <div class="term">
+        <div><span class="p">$</span> <span class="c">cargo run --bin regress_e2e</span></div>
+        <div class="o">[1/8] 12 MiB streamed, byte-exact restore <span class="g">OK</span></div>
+        <div class="o">[2/8] shadow path mapping on D: <span class="g">OK</span></div>
+        <div class="o">[3/8] repository excludes itself <span class="g">OK</span></div>
+        <div class="o">[8/8] gc keeps shared blocks <span class="g">OK</span></div>
+        <div><span class="c">8 checks, 0 failed</span></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="frame"><img src="vault.png" alt="" /></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>RUST + TAURI 2</span>
+    <span class="pill">MIT</span>
+    <span>LOCAL · ENCRYPTED · WINDOWS ONLY</span>
+  </div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+[package]
+name = "chronos"
+version = "0.1.0"
+description = "Chronos — Time Machine for Windows"
+authors = ["Chronos"]
+edition = "2021"
+rust-version = "1.77"
+# the diagnostic binaries in src/bin must not be picked as the app entry
+default-run = "chronos"
+
+[lib]
+name = "chronos_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# ── content-addressed storage primitives ──
+blake3 = "1.8"                 # fast cryptographic hash for chunk identity
+fastcdc = "3.2"                # content-defined chunking (CDC)
+zstd = "0.13"                  # block compression
+rayon = "1.10"                 # parallel chunking across files
+
+# ── repository encryption ──
+chacha20poly1305 = "0.10"      # XChaCha20-Poly1305 AEAD for chunks + manifests
+getrandom = "0.2"              # OS CSPRNG for keys and nonces
+
+# ── remote targets ──
+ureq = { version = "2.12", features = ["tls"] }  # HTTPS without an async runtime
+hmac = "0.12"                  # SigV4 request signing
+sha2 = "0.10"                  # SigV4 payload hashing
+base64 = "0.22"                # DPAPI-sealed credentials in config.json
+
+# ── filesystem walking & metadata ──
+walkdir = "2.5"
+anyhow = "1"
+thiserror = "2"
+
+# ── time & ids ──
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+tauri-plugin-updater = "2.0.0-rc.4"
+tauri-plugin-process = "2.0.0-rc.1"
+
+# ── Windows-only: VSS (Volume Shadow Copy) + elevation checks ──
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Storage_Vss",
+  "Win32_Storage_Vhd",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Threading",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_IO",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Ioctl",
+  "Win32_Security_Cryptography",
+  "Win32_System_Pipes",
+  "Win32_Graphics_Dwm",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+walkdir = "2.5"
+rayon = "1.10"          # parallel file ingestion
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Keep debug info minimal: this machine's commit limit is tight, and full
+# debuginfo is what pushes rustc over the edge during dependency builds.
+[profile.dev]
+debug = 0
+incremental = false
