@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Snapstrata</title>
+<style>
+  @font-face { font-family: 'Mulish'; src: url('mulish.woff2') format('woff2'); font-weight: 200 900; }
+  @font-face { font-family: 'Radio Canada Big'; src: url('radio-canada-big.woff2') format('woff2'); font-weight: 200 800; }
+  @font-face { font-family: 'Spline Sans Mono'; src: url('spline-sans-mono.woff2') format('woff2'); font-weight: 300 700; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #0037B0;
+    --primary-soft: #E8EEFC;
+    --ink: #171B26;
+    --muted: #59607A;
+    --line: #E3E7F1;
+    --surface: #F7F8FC;
+    --danger: #B3261E;
+  }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: 'Radio Canada Big', system-ui, sans-serif;
+    color: var(--ink); background: #fff;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  /* Fixed design canvas scaled to the window: identical proportions on every
+     screen, only the scale differs. */
+  #app { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  #canvas {
+    position: absolute; top: 0; left: 0;
+    width: 1040px; height: 700px;
+    transform-origin: top left;
+    display: flex; background: #fff;
+  }
+
+  /* drag strip along the top */
+  .drag { position: absolute; top: 0; left: 0; right: 0; height: 44px; -webkit-app-region: drag; z-index: 5; }
+
+  /* ── left rail ── */
+  .rail {
+    width: 372px; flex-shrink: 0;
+    background: var(--surface); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    padding: 40px 34px 26px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 52px; }
+  .brand img { width: 52px; height: 52px; object-fit: contain; }
+  .brand-name { font-family: 'Mulish', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .steps { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+  .step {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 14px 16px; border-radius: 12px;
+    transition: background 140ms ease-out;
+  }
+  .step.is-active { background: var(--primary-soft); }
+  .step.is-done .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1.5px solid #C3C8D8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step.is-active .dot { border-color: var(--primary); color: var(--primary); }
+  .step-title { display: block; font-size: 15px; font-weight: 600; }
+  .step-sub { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  .rail-foot { margin-top: auto; font-size: 12px; color: var(--muted); }
+
+  /* ── right pane ── */
+  .main { flex: 1; min-width: 0; padding: 52px 56px 34px; display: flex; flex-direction: column; position: relative; }
+
+  .close {
+    position: absolute; top: 20px; right: 22px;
+    width: 32px; height: 32px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 120ms ease-out;
+  }
+  .close:hover { background: var(--surface); }
+
+  .pane { display: flex; flex-direction: column; height: 100%; }
+  .pane.center { align-items: center; justify-content: center; text-align: center; }
+
+  h1 { font-family: 'Mulish', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.015em; }
+  .lead { font-size: 16px; line-height: 1.65; color: var(--muted); margin-top: 14px; max-width: 620px; }
+
+  .card {
+    margin-top: 32px; background: #fff; border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 24px;
+    box-shadow: 0 10px 30px -18px rgba(15, 23, 42, .18);
+  }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .label { font-size: 13px; color: var(--muted); }
+  .path { font-family: 'Spline Sans Mono', monospace; font-size: 15px; margin-top: 8px; word-break: break-all; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+  .ghost {
+    padding: 9px 18px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); font-size: 14px; cursor: pointer;
+    transition: background 120ms;
+  }
+  .ghost:hover { background: var(--surface); }
+
+  /* toggles */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 6px 0; }
+  .toggle-label { font-size: 15px; font-weight: 600; }
+  .toggle-hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .hr { height: 1px; background: var(--line); margin: 14px 0; }
+
+  .switch {
+    width: 44px; height: 26px; border-radius: 999px; border: 0;
+    background: #D5DAE6; cursor: pointer; position: relative;
+    transition: background 160ms ease-out; flex-shrink: 0;
+  }
+  .switch.is-on { background: var(--primary); }
+  .knob {
+    position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+    transition: transform 160ms cubic-bezier(.2,0,0,1);
+  }
+  .switch.is-on .knob { transform: translateX(18px); }
+
+  /* progress ring */
+  .ring { position: relative; width: 132px; height: 132px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--line); stroke-width: 8; }
+  .ring-fill {
+    fill: none; stroke: var(--primary); stroke-width: 8; stroke-linecap: round;
+    stroke-dasharray: 327; transition: stroke-dashoffset 200ms ease-out;
+  }
+  .ring-num {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Mulish', sans-serif; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .stage { margin-top: 26px; font-size: 15px; font-weight: 600; }
+  .hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  .check {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--primary-soft); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check.is-danger { background: #FDECEA; color: var(--danger); }
+
+  /* actions */
+  .actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 12px; padding-top: 30px; }
+  .actions.center { justify-content: center; }
+
+  button.primary, button.danger {
+    min-width: 132px; padding: 13px 26px; border: 0; border-radius: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer; color: #fff;
+    transition: filter 120ms, opacity 120ms;
+  }
+  button.primary { background: var(--primary); }
+  button.danger { background: var(--danger); }
+  button.primary:hover, button.danger:hover { filter: brightness(1.06); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .error {
+    margin-top: 20px; padding: 12px 16px; border-radius: 10px;
+    background: #FDECEA; color: var(--danger); font-size: 14px;
+  }
+
+  .list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .list li { font-size: 14px; color: var(--ink); padding-left: 22px; position: relative; }
+  .list li::before {
+    content: ''; position: absolute; left: 4px; top: 7px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="canvas">
+    <div class="drag"></div>
+
+    <aside class="rail">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <div class="brand-name">Snapstrata</div>
+          <div class="brand-sub">整盘快照与单文件恢复</div>
+        </div>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <div class="rail-foot" id="foot">v0.1.0 · Windows</div>
+    </aside>
+
+    <main class="main">
+      <button class="close" id="close" aria-label="关闭">
+        <svg width="13" height="13" viewBox="0 0 12 12"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+
+      <!-- 1 欢迎 / 确认 -->
+      <section class="pane" id="pane-welcome">
+        <h1 id="welcomeTitle">安装 Snapstrata</h1>
+        <p class="lead" id="welcomeLead"></p>
+
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="label" id="dirLabel">安装到</div>
+              <div class="path" id="dirPath">…</div>
+            </div>
+            <button class="ghost" id="chooseDir">更改</button>
+          </div>
+          <div class="meta" id="spaceMeta"></div>
+        </div>
+
+        <div class="actions">
+          <button class="ghost" id="cancel1">取消</button>
+          <button class="primary" id="next1">继续</button>
+        </div>
+      </section>
+
+      <!-- 2 选项 / 卸载确认 -->
+      <section class="pane hidden" id="pane-options">
+        <h1 id="optionsTitle">安装选项</h1>
+        <p class="lead" id="optionsLead"></p>
+
+        <div class="card" id="optionsInstall">
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">创建桌面快捷方式</div>
+              <div class="toggle-hint">在桌面放一个 Snapstrata 图标</div>
+            </div>
+            <button class="switch is-on" id="swDesktop" role="switch" aria-checked="true"><span class="knob"></span></button>
+          </div>
+          <div class="hr"></div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">安装完成后立即启动</div>
+              <div class="toggle-hint">不勾选时安装完只关闭窗口</div>
+            </div>
+            <button class="switch" id="swLaunch" role="switch" aria-checked="false"><span class="knob"></span></button>
+          </div>
+        </div>
+
+        <div class="card hidden" id="optionsUninstall">
+          <ul class="list">
+            <li>程序目录：<span id="uninstallDir">…</span></li>
+            <li>开始菜单与桌面快捷方式</li>
+            <li>Windows「应用和功能」中的卸载项</li>
+          </ul>
+        </div>
+
+        <div class="error hidden" id="optionsError"></div>
+
+        <div class="actions">
+          <button class="ghost" id="back2">上一步</button>
+          <button class="primary" id="go2">安装</button>
+        </div>
+      </section>
+
+      <!-- 3 进行中 -->
+      <section class="pane center hidden" id="pane-working">
+        <div class="ring">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" class="ring-track" />
+            <circle cx="60" cy="60" r="52" class="ring-fill" id="ringFill" style="stroke-dashoffset:327" />
+          </svg>
+          <span class="ring-num" id="ringNum">0%</span>
+        </div>
+        <div class="stage" id="stage">准备中…</div>
+        <div class="hint" id="workHint">请不要关闭此窗口</div>
+      </section>
+
+      <!-- 4 完成 -->
+      <section class="pane center hidden" id="pane-done">
+        <div class="check" id="doneCheck">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+            <path d="m9 17.5 5.5 5.5L25 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 id="doneTitle" style="margin-top:24px">安装完成</h1>
+        <p class="lead" id="doneLead"></p>
+        <div class="actions center">
+          <button class="primary hidden" id="launchBtn">启动 Snapstrata</button>
+          <button class="ghost" id="closeBtn">关闭</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
